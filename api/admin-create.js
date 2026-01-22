@@ -48,14 +48,13 @@ export default async function handler(req, res) {
       lastUsed: null
     };
 
-    // 存储到 KV
-    const { createClient } = require('@vercel/kv');
-    const kv = createClient({
-      url: process.env.KV_URL,
-      token: process.env.KV_REST_API_TOKEN,
-    });
+    // 使用 Upstash Redis
+    const { Redis } = require('@upstash/redis');
+    const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_URL || process.env.REDIS_URL;
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || process.env.REDIS_TOKEN;
 
-    await kv.set(`subkey_${subKey}`, JSON.stringify(keyInfo));
+    const redis = new Redis({ url, token });
+    await redis.set(`subkey_${subKey}`, JSON.stringify(keyInfo));
 
     return res.status(200).json({
       success: true,

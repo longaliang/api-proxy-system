@@ -25,14 +25,20 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: '缺少 API Key' });
     }
 
-    // 从 KV 获取虚拟 Key 信息
-    const { createClient } = require('@vercel/kv');
-    const kv = createClient({
-      url: process.env.KV_URL,
-      token: process.env.KV_REST_API_TOKEN,
-    });
+    // 使用 Upstash Redis
+    const { Redis } = require('@upstash/redis');
+    const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_URL || process.env.REDIS_URL;
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || process.env.REDIS_TOKEN;
 
-    const keyData = await kv.get(`subkey_${subKey}`);
+    if (!url || !token) {
+      return res.status(500).json({
+        error: '服务器配置错误：数据库未配置',
+        hint: '请在 Vercel 项目中创建 Upstash Redis 数据库'
+      });
+    }
+
+    const redis = new Redis({ url, token });
+    const keyData = await redis.get(`subkey_${subKey}`);
 
     if (!keyData) {
       return res.status(401).json({ error: '无效的 API Key' });
@@ -53,7 +59,10 @@ export default async function handler(req, res) {
     // 获取主 API Key
     const masterKey = process.env.MASTER_API_KEY;
     if (!masterKey) {
-      return res.status(500).json({ error: '服务器配置错误：缺少主 API Key' });
+      return res.status(500).json({
+        error: '服务器配置错误：缺少主 API Key',
+        hint: '请在 Vercel 环境变量中设置 MASTER_API_KEY'
+      });
     }
 
     // 获取请求体
@@ -83,10 +92,10 @@ export default async function handler(req, res) {
     const tokensUsed = result.usage?.total_tokens || 0;
     const newUsed = keyInfo.used + tokensUsed;
 
-    // 更新 KV 中的使用量
+    // 更新 Redis 中的使用量
     keyInfo.used = newUsed;
     keyInfo.lastUsed = new Date().toISOString();
-    await kv.set(`subkey_${subKey}`, JSON.stringify(keyInfo));
+    await redis.set(`subkey_${subKey}`, JSON.stringify(keyInfo));
 
     // 返回结果
     return res.status(200).json({

@@ -26,14 +26,14 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { createClient } = require('@vercel/kv');
-    const kv = createClient({
-      url: process.env.KV_URL,
-      token: process.env.KV_REST_API_TOKEN,
-    });
+    const { Redis } = require('@upstash/redis');
+    const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_URL || process.env.REDIS_URL;
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || process.env.REDIS_TOKEN;
+
+    const redis = new Redis({ url, token });
 
     // 获取当前 Key 数据
-    const keyData = await kv.get(`subkey_${key}`);
+    const keyData = await redis.get(`subkey_${key}`);
 
     if (!keyData) {
       return res.status(404).json({ error: '虚拟 Key 不存在' });
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
 
     // 删除 Key
     if (action === 'delete') {
-      await kv.del(`subkey_${key}`);
+      await redis.del(`subkey_${key}`);
       return res.status(200).json({
         success: true,
         message: '虚拟 Key 已删除'
@@ -53,7 +53,7 @@ export default async function handler(req, res) {
     // 更新限额
     if (action === 'update_limit' && limit !== undefined) {
       keyInfo.limit = parseInt(limit);
-      await kv.set(`subkey_${key}`, JSON.stringify(keyInfo));
+      await redis.set(`subkey_${key}`, JSON.stringify(keyInfo));
       return res.status(200).json({
         success: true,
         message: '限额已更新',
@@ -64,7 +64,7 @@ export default async function handler(req, res) {
     // 重置使用量
     if (action === 'reset_usage') {
       keyInfo.used = 0;
-      await kv.set(`subkey_${key}`, JSON.stringify(keyInfo));
+      await redis.set(`subkey_${key}`, JSON.stringify(keyInfo));
       return res.status(200).json({
         success: true,
         message: '使用量已重置',
