@@ -1,0 +1,9 @@
+{
+  "name": "api-proxy-system",
+  "version": "1.0.0",
+  "description": "API 代理管理系统 - 一个主 Key 创建多个虚拟 Key",
+  "dependencies": {
+    "@vercel/kv": "^1.0.1",
+    "crypto": "^1.0.1"
+  }
+}

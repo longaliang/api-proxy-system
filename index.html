@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 聊天助手</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+
+    .header h1 {
+      font-size: 28px;
+      color: #333;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .key-section {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+
+    .key-section h3 {
+      margin-bottom: 12px;
+      color: #333;
+    }
+
+    .key-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: monospace;
+    }
+
+    .key-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .main-card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+
+    .chat-box {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 200px;
+      max-height: 400px;
+      overflow-y: auto;
+      margin-bottom: 16px;
+    }
+
+    .message {
+      margin-bottom: 12px;
+      padding: 12px;
+      border-radius: 8px;
+    }
+
+    .message-user {
+      background: #e3f2fd;
+      text-align: right;
+    }
+
+    .message-assistant {
+      background: white;
+      border: 1px solid #e0e0e0;
+    }
+
+    .input-section {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    textarea {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .button-primary {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+    }
+
+    .button-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .button-primary:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .button-secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+
+    .button-secondary:hover {
+      background: #e0e0e0;
+    }
+
+    .button-small {
+      padding: 8px 16px;
+      font-size: 12px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .model-select {
+      padding: 10px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+      background: white;
+    }
+
+    .model-select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .status-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .status-label {
+      color: #666;
+    }
+
+    .status-value {
+      font-weight: 600;
+      color: #333;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #f0f0f0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      transition: width 0.3s;
+    }
+
+    .progress-fill.warning {
+      background: linear-gradient(90deg, #f093fb, #f5576c);
+    }
+
+    .progress-fill.danger {
+      background: linear-gradient(90deg, #fa709a, #fee140);
+    }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    .alert-error {
+      background: #fee;
+      color: #c00;
+      border: 1px solid #fcc;
+    }
+
+    .alert-success {
+      background: #efe;
+      color: #080;
+      border: 1px solid #cfc;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .loading {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      border-top-color: transparent;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      padding: 8px 16px;
+      border: none;
+      background: #f0f0f0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 头部 -->
+    <div class="header">
+      <h1>🤖 AI 聊天助手</h1>
+      <p>使用虚拟 API Key 调用智谱 AI</p>
+    </div>
+
+    <!-- API Key 输入 -->
+    <div class="key-section">
+      <h3>🔑 虚拟 API Key</h3>
+      <input type="text" id="apiKey" class="key-input" placeholder="请输入虚拟 API Key（格式：sk-xxxxxxxx）">
+      <div style="margin-top: 8px; font-size: 12px; color: #999;">
+        Key 会自动保存在浏览器中
+      </div>
+    </div>
+
+    <!-- 使用状态 -->
+    <div class="status-card hidden" id="statusCard">
+      <div class="status-row">
+        <span class="status-label">使用情况</span>
+        <span class="status-value" id="usageText">-</span>
+      </div>
+      <div class="progress-bar" style="margin-top: 8px;">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- 提示信息 -->
+    <div class="alert alert-error hidden" id="errorAlert"></div>
+    <div class="alert alert-success hidden" id="successAlert"></div>
+
+    <!-- 主卡片 -->
+    <div class="main-card">
+      <!-- 模型选择 -->
+      <div class="controls">
+        <select class="model-select" id="modelSelect">
+          <option value="glm-4-flash">GLM-4 Flash（快速）</option>
+          <option value="glm-4">GLM-4（标准）</option>
+          <option value="glm-4-plus">GLM-4 Plus（增强）</option>
+        </select>
+        <button class="button button-secondary button-small" onclick="checkStatus()">📊 查看额度</button>
+        <button class="button button-secondary button-small" onclick="clearChat()">🗑️ 清空对话</button>
+      </div>
+
+      <!-- 聊天区域 -->
+      <div class="chat-box" id="chatBox">
+        <div style="color: #999; text-align: center; padding: 40px;">
+          在下方输入消息，开始与 AI 对话
+        </div>
+      </div>
+
+      <!-- 输入区域 -->
+      <div class="input-section">
+        <textarea id="userInput" placeholder="输入你的消息..." onkeypress="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+        <button class="button button-primary" id="sendBtn" onclick="sendMessage()">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.protocol === 'file:' ? 'https://api-proxy-system.vercel.app' : window.location.origin;
+    let conversationHistory = [];
+
+    // 页面加载
+    window.onload = function() {
+      const savedKey = localStorage.getItem('proxy_api_key');
+      if (savedKey) {
+        document.getElementById('apiKey').value = savedKey;
+      }
+    };
+
+    // 保存 API Key
+    document.getElementById('apiKey').addEventListener('change', function() {
+      localStorage.setItem('proxy_api_key', this.value);
+    });
+
+    // 发送消息
+    async function sendMessage() {
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const input = document.getElementById('userInput');
+      const message = input.value.trim();
+      const model = document.getElementById('modelSelect').value;
+      const btn = document.getElementById('sendBtn');
+
+      if (!apiKey) {
+        showError('请先输入虚拟 API Key');
+        return;
+      }
+
+      if (!message) {
+        return;
+      }
+
+      // 添加用户消息到聊天
+      addMessage('user', message);
+      input.value = '';
+
+      // 禁用按钮
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading"></span>发送中...';
+
+      // 添加到历史
+      conversationHistory.push({
+        role: 'user',
+        content: message
+      });
+
+      try {
+        const response = await fetch(`${API_BASE}/api/proxy`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: model,
+            messages: conversationHistory
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.choices) {
+          const assistantMessage = data.choices[0].message.content;
+          addMessage('assistant', assistantMessage);
+          conversationHistory.push({
+            role: 'assistant',
+            content: assistantMessage
+          });
+
+          // 更新使用状态
+          if (data._proxy) {
+            updateStatus(data._proxy);
+          }
+
+          hideAlerts();
+        } else {
+          showError(data.error || '请求失败');
+        }
+      } catch (error) {
+        showError('网络错误: ' + error.message);
+      }
+
+      // 恢复按钮
+      btn.disabled = false;
+      btn.innerHTML = '发送';
+    }
+
+    // 添加消息到聊天框
+    function addMessage(role, content) {
+      const chatBox = document.getElementById('chatBox');
+
+      // 清除初始提示
+      if (chatBox.querySelector('div[style*="color: #999"]')) {
+        chatBox.innerHTML = '';
+      }
+
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message message-${role}`;
+      messageDiv.innerHTML = `
+        <div style="font-size: 12px; color: #999; margin-bottom: 4px;">
+          ${role === 'user' ? '你' : 'AI'}
+        </div>
+        <div style="white-space: pre-wrap;">${escapeHtml(content)}</div>
+      `;
+      chatBox.appendChild(messageDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // 更新状态
+    function updateStatus(proxy) {
+      const statusCard = document.getElementById('statusCard');
+      const usageText = document.getElementById('usageText');
+      const progressFill = document.getElementById('progressFill');
+
+      statusCard.classList.remove('hidden');
+      usageText.textContent = `${proxy.totalUsed.toLocaleString()} / ${proxy.limit.toLocaleString()} tokens`;
+
+      const percentage = (proxy.totalUsed / proxy.limit) * 100;
+      progressFill.style.width = percentage + '%';
+
+      progressFill.classList.remove('warning', 'danger');
+      if (percentage >= 100) {
+        progressFill.classList.add('danger');
+      } else if (percentage > 80) {
+        progressFill.classList.add('warning');
+      }
+    }
+
+    // 查看额度
+    async function checkStatus() {
+      const apiKey = document.getElementById('apiKey').value.trim();
+
+      if (!apiKey) {
+        showError('请先输入虚拟 API Key');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/api/proxy`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model: 'glm-4-flash',
+            messages: [{ role: 'user', content: 'Hi' }]
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data._proxy) {
+          updateStatus(data._proxy);
+          showSuccess(`额度查询成功`);
+        } else {
+          showError(data.error || '查询失败');
+        }
+      } catch (error) {
+        showError('网络错误: ' + error.message);
+      }
+    }
+
+    // 清空对话
+    function clearChat() {
+      conversationHistory = [];
+      document.getElementById('chatBox').innerHTML = `
+        <div style="color: #999; text-align: center; padding: 40px;">
+          在下方输入消息，开始与 AI 对话
+        </div>
+      `;
+      document.getElementById('statusCard').classList.add('hidden');
+    }
+
+    // 转义 HTML
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // 显示错误
+    function showError(message) {
+      const alert = document.getElementById('errorAlert');
+      alert.textContent = message;
+      alert.classList.remove('hidden');
+      document.getElementById('successAlert').classList.add('hidden');
+    }
+
+    // 显示成功
+    function showSuccess(message) {
+      const alert = document.getElementById('successAlert');
+      alert.textContent = message;
+      alert.classList.remove('hidden');
+      document.getElementById('errorAlert').classList.add('hidden');
+    }
+
+    // 隐藏提示
+    function hideAlerts() {
+      document.getElementById('errorAlert').classList.add('hidden');
+      document.getElementById('successAlert').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>

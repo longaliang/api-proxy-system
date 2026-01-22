@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API 代理管理后台</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f7fa;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-left h1 {
+      font-size: 24px;
+      color: #333;
+      margin-bottom: 8px;
+    }
+
+    .header-left p {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .header-right {
+      display: flex;
+      gap: 12px;
+    }
+
+    .login-section {
+      background: white;
+      border-radius: 12px;
+      padding: 40px;
+      max-width: 400px;
+      margin: 100px auto;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+
+    .login-section h2 {
+      margin-bottom: 24px;
+      color: #333;
+    }
+
+    .login-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    .login-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .button-primary {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      width: 100%;
+    }
+
+    .button-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .button-secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+
+    .button-secondary:hover {
+      background: #e0e0e0;
+    }
+
+    .button-small {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .button-danger {
+      background: #fee;
+      color: #c00;
+    }
+
+    .button-danger:hover {
+      background: #fcc;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #999;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #333;
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 20px;
+    }
+
+    .sidebar {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      height: fit-content;
+    }
+
+    .sidebar h3 {
+      font-size: 16px;
+      margin-bottom: 16px;
+      color: #333;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .table-container {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      padding: 12px;
+      font-size: 12px;
+      color: #999;
+      font-weight: 600;
+      border-bottom: 1px solid #eee;
+    }
+
+    td {
+      padding: 14px 12px;
+      font-size: 13px;
+      color: #333;
+      border-bottom: 1px solid #f5f5f5;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .key-cell {
+      font-family: monospace;
+      font-size: 11px;
+      background: #f5f5f5;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .key-cell:hover {
+      background: #eee;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: #f0f0f0;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      transition: width 0.3s;
+    }
+
+    .progress-fill.warning {
+      background: linear-gradient(90deg, #f093fb, #f5576c);
+    }
+
+    .progress-fill.danger {
+      background: linear-gradient(90deg, #fa709a, #fee140);
+    }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    .alert-error {
+      background: #fee;
+      color: #c00;
+      border: 1px solid #fcc;
+    }
+
+    .alert-success {
+      background: #efe;
+      color: #080;
+      border: 1px solid #cfc;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      width: 90%;
+      max-width: 400px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .badge-success {
+      background: #efe;
+      color: #080;
+    }
+
+    .badge-warning {
+      background: #ffe;
+      color: #c60;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 登录区域 -->
+    <div class="login-section" id="loginSection">
+      <h2>🔐 管理员登录</h2>
+      <input type="password" class="login-input" id="adminKey" placeholder="请输入管理员密码" onkeypress="if(event.key==='Enter') login()">
+      <button class="button button-primary" onclick="login()">登录</button>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div id="mainContent" class="hidden">
+      <!-- 头部 -->
+      <div class="header">
+        <div class="header-left">
+          <h1>🔧 API 代理管理后台</h1>
+          <p>管理虚拟 API Key 和使用情况</p>
+        </div>
+        <div class="header-right">
+          <button class="button button-secondary" onclick="loadKeys()">🔄 刷新</button>
+          <button class="button button-secondary" onclick="logout()">🚪 退出</button>
+        </div>
+      </div>
+
+      <!-- 统计卡片 -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">虚拟 Key 数量</div>
+          <div class="stat-value" id="totalKeys">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">总消耗 Tokens</div>
+          <div class="stat-value" id="totalUsed">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">总限额</div>
+          <div class="stat-value" id="totalLimit">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">主 API Key</div>
+          <div class="stat-value" id="masterKeyStatus" style="font-size: 16px;">-</div>
+        </div>
+      </div>
+
+      <!-- 提示信息 -->
+      <div class="alert alert-error hidden" id="errorAlert"></div>
+      <div class="alert alert-success hidden" id="successAlert"></div>
+
+      <!-- 主内容 -->
+      <div class="main-content">
+        <!-- 创建表单 -->
+        <div class="sidebar">
+          <h3>📝 创建虚拟 Key</h3>
+          <div class="form-group">
+            <label class="form-label">客户名称 *</label>
+            <input type="text" class="form-input" id="newKeyName" placeholder="例如：客户A">
+          </div>
+          <div class="form-group">
+            <label class="form-label">邮箱（可选）</label>
+            <input type="email" class="form-input" id="newKeyEmail" placeholder="client@example.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Token 限额 *</label>
+            <input type="number" class="form-input" id="newKeyLimit" placeholder="例如：10000" min="1">
+          </div>
+          <button class="button button-primary" onclick="createKey()">创建 Key</button>
+        </div>
+
+        <!-- Key 列表 -->
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>虚拟 Key</th>
+                <th>客户名称</th>
+                <th>邮箱</th>
+                <th>使用情况</th>
+                <th>消耗/限额</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="keysTable">
+              <tr>
+                <td colspan="7" style="text-align: center; color: #999; padding: 40px;">加载中...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑弹窗 -->
+  <div class="modal" id="editModal">
+    <div class="modal-content">
+      <div class="modal-title">编辑限额</div>
+      <div class="form-group">
+        <label class="form-label">客户名称</label>
+        <input type="text" class="form-input" id="editKeyName" disabled>
+      </div>
+      <div class="form-group">
+        <label class="form-label">当前限额</label>
+        <input type="number" class="form-input" id="editCurrentLimit" disabled>
+      </div>
+      <div class="form-group">
+        <label class="form-label">新限额</label>
+        <input type="number" class="form-input" id="editNewLimit" min="1">
+      </div>
+      <div class="modal-actions">
+        <button class="button button-secondary" onclick="closeEditModal()">取消</button>
+        <button class="button button-primary" onclick="saveLimit()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.protocol === 'file:' ? 'https://api-proxy-system.vercel.app' : window.location.origin;
+    let adminKey = localStorage.getItem('proxy_admin_key') || '';
+    let keys = [];
+    let currentEditKey = null;
+
+    // 页面加载
+    window.onload = function() {
+      if (adminKey) {
+        showMainContent();
+        loadKeys();
+      }
+    };
+
+    // 登录
+    function login() {
+      const key = document.getElementById('adminKey').value.trim();
+      if (!key) {
+        alert('请输入管理员密码');
+        return;
+      }
+
+      adminKey = key;
+      localStorage.setItem('proxy_admin_key', key);
+      showMainContent();
+      loadKeys();
+    }
+
+    // 退出登录
+    function logout() {
+      adminKey = '';
+      localStorage.removeItem('proxy_admin_key');
+      document.getElementById('loginSection').classList.remove('hidden');
+      document.getElementById('mainContent').classList.add('hidden');
+      document.getElementById('adminKey').value = '';
+    }
+
+    // 显示主内容
+    function showMainContent() {
+      document.getElementById('loginSection').classList.add('hidden');
+      document.getElementById('mainContent').classList.remove('hidden');
+    }
+
+    // 加载 Key 列表
+    async function loadKeys() {
+      try {
+        const response = await fetch(`${API_BASE}/api/admin-keys`, {
+          headers: { 'Authorization': `Bearer ${adminKey}` }
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          keys = data.keys;
+          renderTable();
+          updateStats(data.masterKeyConfigured);
+        } else {
+          showError(data.error || '加载失败');
+        }
+      } catch (error) {
+        showError('网络错误: ' + error.message);
+      }
+    }
+
+    // 渲染表格
+    function renderTable() {
+      const tbody = document.getElementById('keysTable');
+
+      if (keys.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #999; padding: 40px;">暂无虚拟 Key</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = keys.map(k => {
+        const percentage = parseFloat(k.percentage);
+        const progressClass = percentage > 80 ? (percentage >= 100 ? 'danger' : 'warning') : '';
+        const date = new Date(k.createdAt).toLocaleDateString('zh-CN');
+
+        return `
+          <tr>
+            <td><span class="key-cell" onclick="copyKey('${k.key}')" title="点击复制">${k.key.substring(0, 20)}...</span></td>
+            <td><strong>${k.name}</strong></td>
+            <td>${k.email || '-'}</td>
+            <td>
+              <div class="progress-bar">
+                <div class="progress-fill ${progressClass}" style="width: ${percentage}%"></div>
+              </div>
+            </td>
+            <td>${k.used.toLocaleString()} / ${k.limit.toLocaleString()}</td>
+            <td>${date}</td>
+            <td>
+              <button class="button button-secondary button-small" onclick="openEditModal('${k.key}')">编辑</button>
+              <button class="button button-danger button-small" onclick="deleteKey('${k.key}')">删除</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 更新统计
+    function updateStats(masterConfigured) {
+      const totalKeys = keys.length;
+      const totalUsed = keys.reduce((sum, k) => sum + k.used, 0);
+      const totalLimit = keys.reduce((sum, k) => sum + k.limit, 0);
+
+      document.getElementById('totalKeys').textContent = totalKeys;
+      document.getElementById('totalUsed').textContent = totalUsed.toLocaleString();
+      document.getElementById('totalLimit').textContent = totalLimit.toLocaleString();
+      document.getElementById('masterKeyStatus').innerHTML = masterConfigured
+        ? '<span class="badge badge-success">已配置</span>'
+        : '<span class="badge badge-warning">未配置</span>';
+    }
+
+    // 创建 Key
+    async function createKey() {
+      const name = document.getElementById('newKeyName').value.trim();
+      const email = document.getElementById('newKeyEmail').value.trim();
+      const limit = parseInt(document.getElementById('newKeyLimit').value);
+
+      if (!name) {
+        alert('请输入客户名称');
+        return;
+      }
+
+      if (!limit || limit <= 0) {
+        alert('请输入有效的限额');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/api/admin-create`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${adminKey}`
+          },
+          body: JSON.stringify({ name, email, limit })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          showSuccess(`虚拟 Key 创建成功！\n${data.key}`);
+          document.getElementById('newKeyName').value = '';
+          document.getElementById('newKeyEmail').value = '';
+          document.getElementById('newKeyLimit').value = '';
+          loadKeys();
+        } else {
+          showError(data.error || '创建失败');
+        }
+      } catch (error) {
+        showError('网络错误: ' + error.message);
+      }
+    }
+
+    // 复制 Key
+    function copyKey(key) {
+      navigator.clipboard.writeText(key).then(() => {
+        alert('Key 已复制到剪贴板');
+      });
+    }
+
+    // 打开编辑弹窗
+    function openEditModal(key) {
+      const k = keys.find(k => k.key === key);
+      if (!k) return;
+
+      currentEditKey = key;
+      document.getElementById('editKeyName').value = k.name;
+      document.getElementById('editCurrentLimit').value = k.limit;
+      document.getElementById('editNewLimit').value = k.limit;
+      document.getElementById('editModal').classList.add('active');
+    }
+
+    // 关闭编辑弹窗
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('active');
+      currentEditKey = null;
+    }
+
+    // 保存限额
+    async function saveLimit() {
+      const newLimit = parseInt(document.getElementById('editNewLimit').value);
+
+      if (!newLimit || newLimit < 0) {
+        alert('请输入有效的限额');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/api/admin-update-key`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${adminKey}`
+          },
+          body: JSON.stringify({
+            key: currentEditKey,
+            action: 'update_limit',
+            limit: newLimit
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          showSuccess('限额已更新');
+          closeEditModal();
+          loadKeys();
+        } else {
+          showError(data.error || '更新失败');
+        }
+      } catch (error) {
+        showError('网络错误: ' + error.message);
+      }
+    }
+
+    // 删除 Key
+    async function deleteKey(key) {
+      if (!confirm(`确定要删除这个虚拟 Key 吗？\n${key.substring(0, 20)}...`)) return;
+
+      try {
+        const response = await fetch(`${API_BASE}/api/admin-update-key`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${adminKey}`
+          },
+          body: JSON.stringify({
+            key: key,
+            action: 'delete'
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          showSuccess('虚拟 Key 已删除');
+          loadKeys();
+        } else {
+          showError(data.error || '删除失败');
+        }
+      } catch (error) {
+        showError('网络错误: ' + error.message);
+      }
+    }
+
+    // 显示错误
+    function showError(message) {
+      const alert = document.getElementById('errorAlert');
+      alert.textContent = message;
+      alert.classList.remove('hidden');
+      document.getElementById('successAlert').classList.add('hidden');
+    }
+
+    // 显示成功
+    function showSuccess(message) {
+      const alert = document.getElementById('successAlert');
+      alert.textContent = message;
+      alert.classList.remove('hidden');
+      document.getElementById('errorAlert').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
