@@ -27,8 +27,8 @@ export default async function handler(req, res) {
 
   try {
     // 使用 Upstash Redis REST API
-    const url = process.env.UPSTASH_REDIS_REST_URL;
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+    const url = process.env.upstash_KV_REST_API_URL;
+    const token = process.env.upstash_KV_REST_API_TOKEN;
 
     // 获取当前 Key 数据
     const keyResponse = await fetch(`${url}/get/subkey_${key}`, {

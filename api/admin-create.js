@@ -50,8 +50,8 @@ export default async function handler(req, res) {
     };
 
     // 使用 Upstash Redis REST API
-    const url = process.env.UPSTASH_REDIS_REST_URL;
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+    const url = process.env.upstash_KV_REST_API_URL;
+    const token = process.env.upstash_KV_REST_API_TOKEN;
 
     await fetch(`${url}/set/subkey_${subKey}`, {
       method: 'POST',
