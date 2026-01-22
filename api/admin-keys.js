@@ -20,29 +20,20 @@ export default async function handler(req, res) {
   }
 
   try {
-    // 使用 Upstash Redis
-    const { Redis } = require('@upstash/redis');
+    const redisUrl = process.env.REDIS_URL;
 
-    // 检查环境变量，支持多种配置方式
-    const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_URL || process.env.REDIS_URL;
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || process.env.REDIS_TOKEN;
-
-    if (!url || !token) {
+    if (!redisUrl) {
       return res.status(500).json({
         error: '数据库未配置',
-        message: '请先在 Vercel 项目中创建 Upstash Redis 数据库',
-        configured: false,
-        envFound: {
-          UPSTASH_REDIS_REST_URL: !!url,
-          UPSTASH_REDIS_REST_TOKEN: !!token
-        }
+        message: '请先在 Vercel 项目中创建 Redis 数据库',
+        configured: false
       });
     }
 
-    const redis = new Redis({
-      url: url,
-      token: token
-    });
+    // 动态导入 Redis
+    const { createClient } = await import('redis');
+    const redis = createClient({ url: redisUrl });
+    await redis.connect();
 
     // 获取所有虚拟 Key
     const keys = [];
@@ -54,8 +45,8 @@ export default async function handler(req, res) {
         count: 100
       });
 
-      cursor = result[0];
-      const keyNames = result[1];
+      cursor = result[1];
+      const keyNames = result[0];
 
       for (const keyName of keyNames) {
         const keyData = await redis.get(keyName);
@@ -71,6 +62,8 @@ export default async function handler(req, res) {
         }
       }
     } while (cursor !== 0);
+
+    await redis.quit();
 
     return res.status(200).json({
       success: true,

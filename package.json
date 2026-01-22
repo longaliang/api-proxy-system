@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "description": "API 代理管理系统 - 一个主 Key 创建多个虚拟 Key",
   "dependencies": {
-    "@upstash/redis": "^1.25.1"
+    "redis": "^4.6.5"
   }
 }

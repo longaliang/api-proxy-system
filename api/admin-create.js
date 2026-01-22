@@ -48,13 +48,13 @@ export default async function handler(req, res) {
       lastUsed: null
     };
 
-    // 使用 Upstash Redis
-    const { Redis } = require('@upstash/redis');
-    const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_URL || process.env.REDIS_URL;
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || process.env.REDIS_TOKEN;
-
-    const redis = new Redis({ url, token });
+    // 使用标准 Redis
+    const redisUrl = process.env.REDIS_URL;
+    const { createClient } = await import('redis');
+    const redis = createClient({ url: redisUrl });
+    await redis.connect();
     await redis.set(`subkey_${subKey}`, JSON.stringify(keyInfo));
+    await redis.quit();
 
     return res.status(200).json({
       success: true,

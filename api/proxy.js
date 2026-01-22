@@ -25,20 +25,24 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: '缺少 API Key' });
     }
 
-    // 使用 Upstash Redis
-    const { Redis } = require('@upstash/redis');
-    const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_URL || process.env.REDIS_URL;
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || process.env.REDIS_TOKEN;
+    // 使用标准 Redis
+    let redis;
+    const redisUrl = process.env.REDIS_URL;
 
-    if (!url || !token) {
+    if (!redisUrl) {
       return res.status(500).json({
         error: '服务器配置错误：数据库未配置',
-        hint: '请在 Vercel 项目中创建 Upstash Redis 数据库'
+        hint: '请在 Vercel 环境变量中设置 REDIS_URL'
       });
     }
 
-    const redis = new Redis({ url, token });
+    // 动态导入 Redis
+    const { createClient } = await import('redis');
+    redis = createClient({ url: redisUrl });
+    await redis.connect();
+
     const keyData = await redis.get(`subkey_${subKey}`);
+    await redis.quit();
 
     if (!keyData) {
       return res.status(401).json({ error: '无效的 API Key' });
@@ -95,7 +99,11 @@ export default async function handler(req, res) {
     // 更新 Redis 中的使用量
     keyInfo.used = newUsed;
     keyInfo.lastUsed = new Date().toISOString();
+
+    redis = createClient({ url: redisUrl });
+    await redis.connect();
     await redis.set(`subkey_${subKey}`, JSON.stringify(keyInfo));
+    await redis.quit();
 
     // 返回结果
     return res.status(200).json({

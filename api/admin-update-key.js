@@ -26,16 +26,16 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { Redis } = require('@upstash/redis');
-    const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_URL || process.env.REDIS_URL;
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || process.env.REDIS_TOKEN;
-
-    const redis = new Redis({ url, token });
+    const redisUrl = process.env.REDIS_URL;
+    const { createClient } = await import('redis');
+    const redis = createClient({ url: redisUrl });
+    await redis.connect();
 
     // 获取当前 Key 数据
     const keyData = await redis.get(`subkey_${key}`);
 
     if (!keyData) {
+      await redis.quit();
       return res.status(404).json({ error: '虚拟 Key 不存在' });
     }
 
@@ -44,6 +44,7 @@ export default async function handler(req, res) {
     // 删除 Key
     if (action === 'delete') {
       await redis.del(`subkey_${key}`);
+      await redis.quit();
       return res.status(200).json({
         success: true,
         message: '虚拟 Key 已删除'
@@ -54,6 +55,7 @@ export default async function handler(req, res) {
     if (action === 'update_limit' && limit !== undefined) {
       keyInfo.limit = parseInt(limit);
       await redis.set(`subkey_${key}`, JSON.stringify(keyInfo));
+      await redis.quit();
       return res.status(200).json({
         success: true,
         message: '限额已更新',
@@ -65,6 +67,7 @@ export default async function handler(req, res) {
     if (action === 'reset_usage') {
       keyInfo.used = 0;
       await redis.set(`subkey_${key}`, JSON.stringify(keyInfo));
+      await redis.quit();
       return res.status(200).json({
         success: true,
         message: '使用量已重置',
@@ -72,6 +75,7 @@ export default async function handler(req, res) {
       });
     }
 
+    await redis.quit();
     return res.status(400).json({ error: '无效的操作' });
 
   } catch (error) {
