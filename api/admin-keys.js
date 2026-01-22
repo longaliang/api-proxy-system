@@ -20,38 +20,45 @@ export default async function handler(req, res) {
   }
 
   try {
-    const redisUrl = process.env.REDIS_URL;
+    // 使用 Upstash Redis REST API
+    const url = process.env.UPSTASH_REDIS_REST_URL;
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN;
 
-    if (!redisUrl) {
+    if (!url || !token) {
       return res.status(500).json({
         error: '数据库未配置',
-        message: '请先在 Vercel 项目中创建 Redis 数据库',
+        message: '请先在 Vercel 项目中创建 Upstash Redis 数据库',
         configured: false
       });
     }
 
-    // 动态导入 Redis
-    const { createClient } = await import('redis');
-    const redis = createClient({ url: redisUrl });
-    await redis.connect();
+    // 获取所有以 subkey_ 开头的键
+    const keysResponse = await fetch(`${url}/keys/subkey_*`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
 
-    // 获取所有虚拟 Key
+    if (!keysResponse.ok) {
+      return res.status(500).json({ error: '获取 Key 列表失败' });
+    }
+
+    const keysResult = await keysResponse.json();
+    const keyNames = keysResult.result || [];
+
+    // 获取每个 Key 的详细信息
     const keys = [];
-    let cursor = 0;
-
-    do {
-      const result = await redis.scan(cursor, {
-        match: 'subkey_*',
-        count: 100
+    for (const keyName of keyNames) {
+      const keyResponse = await fetch(`${url}/get/${keyName}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
       });
 
-      cursor = result[1];
-      const keyNames = result[0];
-
-      for (const keyName of keyNames) {
-        const keyData = await redis.get(keyName);
-        if (keyData) {
-          const info = JSON.parse(keyData);
+      if (keyResponse.ok) {
+        const keyResult = await keyResponse.json();
+        if (keyResult.result) {
+          const info = JSON.parse(keyResult.result);
           const subKey = keyName.replace('subkey_', '');
           keys.push({
             key: subKey,
@@ -61,9 +68,7 @@ export default async function handler(req, res) {
           });
         }
       }
-    } while (cursor !== 0);
-
-    await redis.quit();
+    }
 
     return res.status(200).json({
       success: true,

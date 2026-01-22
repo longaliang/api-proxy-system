@@ -26,25 +26,37 @@ export default async function handler(req, res) {
   }
 
   try {
-    const redisUrl = process.env.REDIS_URL;
-    const { createClient } = await import('redis');
-    const redis = createClient({ url: redisUrl });
-    await redis.connect();
+    // 使用 Upstash Redis REST API
+    const url = process.env.UPSTASH_REDIS_REST_URL;
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN;
 
     // 获取当前 Key 数据
-    const keyData = await redis.get(`subkey_${key}`);
+    const keyResponse = await fetch(`${url}/get/subkey_${key}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
 
-    if (!keyData) {
-      await redis.quit();
+    if (!keyResponse.ok) {
       return res.status(404).json({ error: '虚拟 Key 不存在' });
     }
 
-    const keyInfo = JSON.parse(keyData);
+    const keyResult = await keyResponse.json();
+
+    if (!keyResult.result) {
+      return res.status(404).json({ error: '虚拟 Key 不存在' });
+    }
+
+    const keyInfo = JSON.parse(keyResult.result);
 
     // 删除 Key
     if (action === 'delete') {
-      await redis.del(`subkey_${key}`);
-      await redis.quit();
+      await fetch(`${url}/del/subkey_${key}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
       return res.status(200).json({
         success: true,
         message: '虚拟 Key 已删除'
@@ -54,8 +66,14 @@ export default async function handler(req, res) {
     // 更新限额
     if (action === 'update_limit' && limit !== undefined) {
       keyInfo.limit = parseInt(limit);
-      await redis.set(`subkey_${key}`, JSON.stringify(keyInfo));
-      await redis.quit();
+      await fetch(`${url}/set/subkey_${key}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(keyInfo)
+      });
       return res.status(200).json({
         success: true,
         message: '限额已更新',
@@ -66,8 +84,14 @@ export default async function handler(req, res) {
     // 重置使用量
     if (action === 'reset_usage') {
       keyInfo.used = 0;
-      await redis.set(`subkey_${key}`, JSON.stringify(keyInfo));
-      await redis.quit();
+      await fetch(`${url}/set/subkey_${key}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(keyInfo)
+      });
       return res.status(200).json({
         success: true,
         message: '使用量已重置',
@@ -75,7 +99,6 @@ export default async function handler(req, res) {
       });
     }
 
-    await redis.quit();
     return res.status(400).json({ error: '无效的操作' });
 
   } catch (error) {

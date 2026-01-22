@@ -3,7 +3,5 @@
   "version": "1.0.0",
   "type": "module",
   "description": "API 代理管理系统 - 一个主 Key 创建多个虚拟 Key",
-  "dependencies": {
-    "redis": "^4.6.5"
-  }
+  "dependencies": {}
 }

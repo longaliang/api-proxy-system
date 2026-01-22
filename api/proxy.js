@@ -25,31 +25,34 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: '缺少 API Key' });
     }
 
-    // 使用标准 Redis
-    let redis;
-    const redisUrl = process.env.REDIS_URL;
+    // 使用 Upstash Redis REST API
+    const url = process.env.UPSTASH_REDIS_REST_URL;
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN;
 
-    if (!redisUrl) {
+    if (!url || !token) {
       return res.status(500).json({
         error: '服务器配置错误：数据库未配置',
-        hint: '请在 Vercel 环境变量中设置 REDIS_URL'
+        hint: '请在 Vercel 项目中创建 Upstash Redis 数据库'
       });
     }
 
-    // 动态导入 Redis
-    const { createClient } = await import('redis');
-    redis = createClient({ url: redisUrl });
-    await redis.connect();
+    // 获取虚拟 Key 信息
+    const keyResponse = await fetch(`${url}/get/subkey_${subKey}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`
+      }
+    });
 
-    const keyData = await redis.get(`subkey_${subKey}`);
-    await redis.quit();
-
-    if (!keyData) {
+    if (!keyResponse.ok) {
       return res.status(401).json({ error: '无效的 API Key' });
     }
 
-    // 解析 Key 数据
-    const keyInfo = JSON.parse(keyData);
+    const keyResult = await keyResponse.json();
+    if (!keyResult.result) {
+      return res.status(401).json({ error: '无效的 API Key' });
+    }
+
+    const keyInfo = JSON.parse(keyResult.result);
 
     // 检查是否超限
     if (keyInfo.used >= keyInfo.limit) {
@@ -96,14 +99,18 @@ export default async function handler(req, res) {
     const tokensUsed = result.usage?.total_tokens || 0;
     const newUsed = keyInfo.used + tokensUsed;
 
-    // 更新 Redis 中的使用量
+    // 更新使用量
     keyInfo.used = newUsed;
     keyInfo.lastUsed = new Date().toISOString();
 
-    redis = createClient({ url: redisUrl });
-    await redis.connect();
-    await redis.set(`subkey_${subKey}`, JSON.stringify(keyInfo));
-    await redis.quit();
+    await fetch(`${url}/set/subkey_${subKey}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(keyInfo)
+    });
 
     // 返回结果
     return res.status(200).json({
