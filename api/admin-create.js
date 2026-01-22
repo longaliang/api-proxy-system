@@ -36,8 +36,9 @@ export default async function handler(req, res) {
 
   try {
     // 生成随机虚拟 Key
-    const { randomBytes } = require('crypto');
-    const subKey = 'sk-' + randomBytes(16).toString('hex');
+    const subKey = 'sk-' + Array.from(crypto.getRandomValues(new Uint8Array(16)))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
 
     const keyInfo = {
       name: name,
